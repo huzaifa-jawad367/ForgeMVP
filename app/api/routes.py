@@ -18,7 +18,14 @@ from pydantic import BaseModel, Field
 
 import time
 
-from app.api.state import DEGRADATION_STATE, EDGE_STATE, PIPELINE_STATE
+from app.api.state import (
+    DEGRADATION_STATE,
+    EDGE_STATE,
+    PIPELINE_STATE,
+    get_edge_node,
+    get_edge_nodes,
+    register_or_update_edge_node,
+)
 from app.schema.contracts import SCHEMA_VERSION, AuditAction
 from app.storage.database import (
     AuditLog,
@@ -414,15 +421,32 @@ def edge_sync(batch: EdgeSyncBatch) -> Any:
     EDGE_STATE["total_synced"] = batch.edge_buffer_stats.get("total_synced", 0)
     EDGE_STATE["total_dropped"] = batch.edge_buffer_stats.get("total_dropped", 0)
 
+    fps = 0.0
+    latency_ms = 0.0
     if batch.frames:
         last_frame = batch.frames[-1]
-        EDGE_STATE["fps"] = last_frame.get("fps", 0.0)
-        EDGE_STATE["latency_ms"] = last_frame.get("inference_time_ms", 0.0)
+        fps = float(last_frame.get("fps", 0.0))
+        latency_ms = float(last_frame.get("inference_time_ms", 0.0))
+        EDGE_STATE["fps"] = fps
+        EDGE_STATE["latency_ms"] = latency_ms
 
         # Populate received_at_ns in the batch context frames
         for frame in batch.frames:
             if "timestamps" in frame:
                 frame["timestamps"]["received_at_ns"] = received_at_ns
+
+    # Update dynamic fleet registry
+    register_or_update_edge_node(
+        edge_id=batch.edge_id,
+        source_id=str(batch.source_id),
+        boot_id=batch.boot_id,
+        queue_size=batch.edge_buffer_stats.get("queue_size", 0),
+        total_synced=batch.edge_buffer_stats.get("total_synced", 0),
+        total_dropped=batch.edge_buffer_stats.get("total_dropped", 0),
+        fps=fps,
+        latency_ms=latency_ms,
+        base64_jpeg=batch.latest_frame_jpeg,
+    )
 
     # Ingest frames via registered backend processor
     ingested_count = 0
@@ -470,6 +494,21 @@ def edge_status() -> Any:
         state["last_seen_seconds_ago"] = None
         state["is_connected"] = False
     return state
+
+
+@router.get("/api/edge/nodes", tags=["Edge"])
+def list_edge_nodes() -> Any:
+    """Return all dynamically registered edge nodes with active connectivity status."""
+    return get_edge_nodes()
+
+
+@router.get("/api/edge/nodes/{edge_id}", tags=["Edge"])
+def get_edge_node_detail(edge_id: str) -> Any:
+    """Return details for a single edge node by ID."""
+    node = get_edge_node(edge_id)
+    if node is None:
+        raise HTTPException(status_code=404, detail=f"Edge node '{edge_id}' not found")
+    return node
 
 
 # =========================================================================
