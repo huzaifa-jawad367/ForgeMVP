@@ -112,9 +112,27 @@ class DemoController:
             self.run = None
             self.events.clear()
             self.samples.clear()
+            self.service.buffer.set_storage_policy("fifo", max_storage_mb=13.0)
             if was_active:
                 self._event('run_cancelled', 'Experiment cancelled. Queued data remains intact.')
             self._event('reset', 'Presentation reset; sync enabled and stored records preserved.')
+            return self.snapshot()
+
+    def set_storage_policy(self, policy, max_storage_mb=None):
+        with self._commands, self.service._sync_condition:
+            self.service.buffer.set_storage_policy(policy, max_storage_mb)
+            name = "FIFO Oldest Deletion" if policy == "fifo" else "Decreased Interpolation (Decimation)"
+            cap_str = f" with {max_storage_mb} MB cap" if max_storage_mb else ""
+            self._event("storage_policy_changed", f"Storage pressure policy set to {name}{cap_str}.")
+            return self.snapshot()
+
+    def simulate_storage_pressure(self):
+        """Simulate reaching the storage cap by setting a temporary threshold at current buffer usage."""
+        with self._commands, self.service._sync_condition:
+            curr_bytes = self.service.buffer.get_storage_used_bytes()
+            new_cap_mb = max(0.05, round((curr_bytes / (1024 * 1024)) * 0.95, 3)) if curr_bytes > 50000 else 0.05
+            self.service.buffer.set_storage_policy(self.service.buffer.storage_policy, max_storage_mb=new_cap_mb)
+            self._event("storage_pressure", f"Storage pressure simulated: cap constrained to {new_cap_mb} MB.")
             return self.snapshot()
 
     def captured(self, payload_id, admitted, evicted):

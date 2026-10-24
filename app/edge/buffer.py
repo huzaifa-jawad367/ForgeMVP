@@ -69,15 +69,21 @@ class EdgeBuffer:
         self,
         max_size: int = 5000,
         db_path: Optional[str] = None,
+        max_storage_bytes: int = 13 * 1024 * 1024,
+        storage_policy: str = "fifo",
     ) -> None:
         self.max_size = max(1, max_size)
         self.db_path = db_path
+        self.max_storage_bytes = max(1024, max_storage_bytes)
+        self.storage_policy = storage_policy if storage_policy in ("fifo", "decimate") else "fifo"
         self._lock = threading.Lock()
         self._queue: List[EdgePayload] = []
 
         self.total_enqueued = 0
         self.total_synced = 0
         self.total_dropped = 0
+        self.decimated_count = 0
+        self._metric_intake_counter = 0
         self.persistence_errors = 0
         self.last_persistence_error = None
         self.drops_by_tier = {
@@ -97,6 +103,7 @@ class EdgeBuffer:
         p = Path(self.db_path)
         p.parent.mkdir(parents=True, exist_ok=True)
         with closing(sqlite3.connect(self.db_path)) as conn, conn:
+            conn.execute("PRAGMA auto_vacuum = FULL;")
             conn.execute(
                 """
                 CREATE TABLE IF NOT EXISTS edge_queue (
@@ -130,6 +137,44 @@ class EdgeBuffer:
         self.last_persistence_error = str(error)
         logger.error("Edge queue persistence failed: %s", error)
 
+    def get_storage_used_bytes(self) -> int:
+        """Return total disk bytes consumed by SQLite queue files."""
+        if not self.db_path:
+            return 0
+        try:
+            return sum(
+                Path(str(self.db_path) + suffix).stat().st_size
+                for suffix in ("", "-wal", "-shm")
+                if Path(str(self.db_path) + suffix).exists()
+            )
+        except Exception:
+            return 0
+
+    def is_storage_pressure(self) -> bool:
+        """True if SQLite disk usage is at or above 80% of max_storage_bytes."""
+        if not self.db_path or not self.max_storage_bytes:
+            return False
+        return self.get_storage_used_bytes() >= int(self.max_storage_bytes * 0.8)
+
+    def is_storage_capped(self) -> bool:
+        """True if SQLite disk usage is at or above 100% of max_storage_bytes."""
+        if not self.db_path or not self.max_storage_bytes:
+            return False
+        return self.get_storage_used_bytes() >= self.max_storage_bytes
+
+    def set_storage_policy(self, policy: str, max_storage_mb: Optional[float] = None) -> None:
+        """Dynamically configure the active storage policy ('fifo' or 'decimate') and storage cap."""
+        with self._lock:
+            if policy in ("fifo", "decimate"):
+                self.storage_policy = policy
+            if max_storage_mb is not None and max_storage_mb > 0:
+                self.max_storage_bytes = int(max_storage_mb * 1024 * 1024)
+            logger.info(
+                "Edge storage policy updated: mode=%s, cap=%.2f MB",
+                self.storage_policy,
+                self.max_storage_bytes / (1024 * 1024),
+            )
+
     def push(self, payload: EdgePayload) -> bool:
         return self.push_with_result(payload)[0]
 
@@ -145,6 +190,8 @@ class EdgeBuffer:
                 return False, []
             if payload.priority not in self.drops_by_tier:
                 return False, []
+
+            # Host OS disk safeguard
             if self.db_path:
                 try:
                     usage = shutil.disk_usage(Path(self.db_path).parent)
@@ -153,14 +200,46 @@ class EdgeBuffer:
                 except OSError as error:
                     self._persistence_failed(error)
                     return reject()
+
+            current_storage = self.get_storage_used_bytes()
+            is_pressured = bool(self.db_path and self.max_storage_bytes and current_storage >= int(self.max_storage_bytes * 0.8))
+            is_full = bool(self.db_path and self.max_storage_bytes and current_storage >= self.max_storage_bytes)
+
             dropped = None
-            if len(self._queue) >= max(1, int(self.max_size * .8)):
-                for priority in (PriorityTier.P3_METRIC, PriorityTier.P2_DIAGNOSTIC, PriorityTier.P1_ANOMALY):
-                    dropped = next((p for p in self._queue if p.priority == priority), None)
-                    if dropped:
-                        break
-                if dropped is None and (payload.priority != PriorityTier.P0_INCIDENT or len(self._queue) >= self.max_size):
-                    return reject()
+
+            # POLICY 2: Decreasing Interpolation (Adaptive Decimation)
+            if self.storage_policy == "decimate":
+                # Under storage pressure, downsample incoming routine metrics (decreased interpolation rate)
+                if is_pressured and payload.priority == PriorityTier.P3_METRIC:
+                    self._metric_intake_counter += 1
+                    if self._metric_intake_counter % 3 != 0:
+                        return reject()
+
+                # If hard storage cap is reached or queue is full, thin alternating historical metrics
+                if is_full or len(self._queue) >= max(1, int(self.max_size * 0.8)):
+                    p3_items = [p for p in self._queue if p.priority == PriorityTier.P3_METRIC]
+                    if len(p3_items) >= 2:
+                        dropped = p3_items[0]
+                        self.decimated_count += 1
+                    else:
+                        for priority in (PriorityTier.P3_METRIC, PriorityTier.P2_DIAGNOSTIC, PriorityTier.P1_ANOMALY):
+                            dropped = next((p for p in self._queue if p.priority == priority), None)
+                            if dropped:
+                                break
+
+                    if dropped is None and (payload.priority != PriorityTier.P0_INCIDENT or len(self._queue) >= self.max_size or is_full):
+                        return reject()
+
+            # POLICY 1: FIFO Oldest Deletion (default)
+            else:
+                if is_full or len(self._queue) >= max(1, int(self.max_size * 0.8)):
+                    for priority in (PriorityTier.P3_METRIC, PriorityTier.P2_DIAGNOSTIC, PriorityTier.P1_ANOMALY):
+                        dropped = next((p for p in self._queue if p.priority == priority), None)
+                        if dropped:
+                            break
+                    if dropped is None and (payload.priority != PriorityTier.P0_INCIDENT or len(self._queue) >= self.max_size or is_full):
+                        return reject()
+
             if self.db_path:
                 try:
                     with closing(sqlite3.connect(self.db_path)) as conn, conn:
@@ -228,20 +307,29 @@ class EdgeBuffer:
                 counts[item.priority] += 1
 
             persisted_rows = None
-            storage_used_bytes = None
             if self.db_path:
                 try:
                     with closing(sqlite3.connect(self.db_path)) as conn, conn:
                         persisted_rows = conn.execute("SELECT COUNT(*) FROM edge_queue").fetchone()[0]
-                    storage_used_bytes = sum(Path(str(self.db_path) + suffix).stat().st_size
-                                             for suffix in ("", "-wal", "-shm")
-                                             if Path(str(self.db_path) + suffix).exists())
                 except Exception as error:
                     self._persistence_failed(error)
+
+            used_bytes = self.get_storage_used_bytes() if self.db_path else None
+            cap_bytes = self.max_storage_bytes
+            storage_pct = round((used_bytes / cap_bytes) * 100, 1) if (used_bytes is not None and cap_bytes) else 0.0
+            pressure_active = bool(used_bytes and cap_bytes and used_bytes >= int(cap_bytes * 0.8))
+            is_capped = bool(used_bytes and cap_bytes and used_bytes >= cap_bytes)
+
             return {
                 "capacity": self.max_size,
                 "persisted_rows": persisted_rows,
-                "storage_used_bytes": storage_used_bytes,
+                "storage_used_bytes": used_bytes,
+                "max_storage_bytes": cap_bytes,
+                "storage_percent": storage_pct,
+                "storage_policy": self.storage_policy,
+                "storage_pressure_active": pressure_active,
+                "storage_capped": is_capped,
+                "decimated_count": self.decimated_count,
                 "oldest_pending_age_seconds": max(0., time.time() - min(p.created_at for p in self._queue)) if self._queue else None,
                 "persistence_errors": self.persistence_errors,
                 "last_persistence_error": self.last_persistence_error,

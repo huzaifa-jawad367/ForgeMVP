@@ -81,6 +81,24 @@ def create_demo_app(service):
     async def reset():
         return await asyncio.to_thread(command, service.demo.reset)
 
+    @app.post('/api/demo/storage_policy')
+    async def storage_policy(request: Request):
+        body = await control_body(request)
+        policy = body.get('policy')
+        if policy not in ('fifo', 'decimate'):
+            raise HTTPException(400, "policy must be 'fifo' or 'decimate'")
+        max_storage_mb = body.get('max_storage_mb')
+        if max_storage_mb is not None:
+            try:
+                max_storage_mb = float(max_storage_mb)
+            except (ValueError, TypeError):
+                raise HTTPException(400, "max_storage_mb must be a valid number")
+        return await asyncio.to_thread(command, lambda: service.demo.set_storage_policy(policy, max_storage_mb))
+
+    @app.post('/api/demo/storage_pressure')
+    async def storage_pressure():
+        return await asyncio.to_thread(command, service.demo.simulate_storage_pressure)
+
     @app.post('/api/demo/privacy')
     async def privacy(request: Request, mode: str = 'blur'):
         if mode not in ('blur', 'mask'):

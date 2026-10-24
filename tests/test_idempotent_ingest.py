@@ -66,7 +66,7 @@ class TestIdempotentIngest(unittest.TestCase):
         self.assertEqual(deduped, 0)
 
         with get_session() as session:
-            count = session.query(FrameMetric).count()
+            count = session.query(FrameMetric).filter_by(edge_id=edge_id).count()
             self.assertEqual(count, 20)
 
         # 2. Second ingestion attempt (simulated retry)
@@ -75,7 +75,7 @@ class TestIdempotentIngest(unittest.TestCase):
         self.assertEqual(deduped, 20)
 
         with get_session() as session:
-            count = session.query(FrameMetric).count()
+            count = session.query(FrameMetric).filter_by(edge_id=edge_id).count()
             self.assertEqual(count, 20) # Still 20
 
         # 3. Third ingestion attempt (simulated retry again)
@@ -84,7 +84,7 @@ class TestIdempotentIngest(unittest.TestCase):
         self.assertEqual(deduped, 20)
 
         with get_session() as session:
-            count = session.query(FrameMetric).count()
+            count = session.query(FrameMetric).filter_by(edge_id=edge_id).count()
             self.assertEqual(count, 20) # Still 20
 
 if __name__ == '__main__':

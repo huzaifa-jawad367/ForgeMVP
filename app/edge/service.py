@@ -73,6 +73,8 @@ class EdgeService:
         loop: bool = True,
         initial_noise: float = 0.0,
         demo_port: Optional[int] = None,
+        max_storage_bytes: int = 13 * 1024 * 1024,
+        storage_policy: str = "fifo",
     ) -> None:
         self.edge_id = edge_id
         self.source_input = source_input
@@ -85,8 +87,13 @@ class EdgeService:
         self.boot_id = str(uuid.uuid4())
         self.sequence_number = 0
 
-        # 1. Local Edge Buffer
-        self.buffer = EdgeBuffer(max_size=buffer_max_size, db_path=db_path)
+        # 1. Local Edge Buffer with 13 MB storage cap and configurable shedding policy
+        self.buffer = EdgeBuffer(
+            max_size=buffer_max_size,
+            db_path=db_path,
+            max_storage_bytes=max_storage_bytes,
+            storage_policy=storage_policy,
+        )
 
         # 2. Local Degradation State (controllable remotely via backend sync)
         self.degradation: Dict[str, float] = {
