@@ -96,7 +96,7 @@ def create_demo_app(service):
         return await asyncio.to_thread(command, lambda: service.demo.set_storage_policy(policy, max_storage_mb))
 
     @app.post('/api/demo/storage_pressure')
-    async def storage_pressure():
+    async def storage_pressure(request: Request = None):
         return await asyncio.to_thread(command, service.demo.simulate_storage_pressure)
 
     @app.post('/api/demo/privacy')
