@@ -97,13 +97,18 @@ class EdgeBuffer:
             self._init_sqlite()
 
     def _init_sqlite(self) -> None:
-        """Initialise edge SQLite queue schema."""
+        """Initialise edge SQLite queue schema and enable auto-vacuum for physical file truncation."""
         if not self.db_path:
             return
         p = Path(self.db_path)
         p.parent.mkdir(parents=True, exist_ok=True)
         with closing(sqlite3.connect(self.db_path)) as conn, conn:
-            conn.execute("PRAGMA auto_vacuum = FULL;")
+            cursor = conn.cursor()
+            cursor.execute("PRAGMA auto_vacuum;")
+            av_row = cursor.fetchone()
+            if av_row is None or av_row[0] == 0:
+                conn.execute("PRAGMA auto_vacuum = FULL;")
+                conn.execute("VACUUM;")
             conn.execute(
                 """
                 CREATE TABLE IF NOT EXISTS edge_queue (
@@ -138,17 +143,35 @@ class EdgeBuffer:
         logger.error("Edge queue persistence failed: %s", error)
 
     def get_storage_used_bytes(self) -> int:
-        """Return total disk bytes consumed by SQLite queue files."""
+        """Return total disk bytes consumed by actual active SQLite queue data."""
         if not self.db_path:
             return 0
         try:
-            return sum(
-                Path(str(self.db_path) + suffix).stat().st_size
-                for suffix in ("", "-wal", "-shm")
-                if Path(str(self.db_path) + suffix).exists()
-            )
+            p = Path(self.db_path)
+            if not p.exists():
+                return 0
+            with closing(sqlite3.connect(self.db_path, timeout=1.0)) as conn:
+                c = conn.cursor()
+                c.execute("PRAGMA page_count;")
+                pc = c.fetchone()[0]
+                c.execute("PRAGMA freelist_count;")
+                fc = c.fetchone()[0]
+                c.execute("PRAGMA page_size;")
+                ps = c.fetchone()[0]
+                active_bytes = max(1, pc - fc) * ps
+                wal = Path(str(self.db_path) + "-wal")
+                if wal.exists():
+                    active_bytes += wal.stat().st_size
+                return active_bytes
         except Exception:
-            return 0
+            try:
+                return sum(
+                    Path(str(self.db_path) + suffix).stat().st_size
+                    for suffix in ("", "-wal", "-shm")
+                    if Path(str(self.db_path) + suffix).exists()
+                )
+            except Exception:
+                return 0
 
     def is_storage_pressure(self) -> bool:
         """True if SQLite disk usage is at or above 80% of max_storage_bytes."""
@@ -227,17 +250,18 @@ class EdgeBuffer:
                             if dropped:
                                 break
 
-                    if dropped is None and (payload.priority != PriorityTier.P0_INCIDENT or len(self._queue) >= self.max_size or is_full):
+                    if dropped is None and len(self._queue) > 0 and (payload.priority != PriorityTier.P0_INCIDENT or len(self._queue) >= self.max_size):
                         return reject()
 
             # POLICY 1: FIFO Oldest Deletion (default)
             else:
                 if is_full or len(self._queue) >= max(1, int(self.max_size * 0.8)):
-                    for priority in (PriorityTier.P3_METRIC, PriorityTier.P2_DIAGNOSTIC, PriorityTier.P1_ANOMALY):
-                        dropped = next((p for p in self._queue if p.priority == priority), None)
-                        if dropped:
-                            break
-                    if dropped is None and (payload.priority != PriorityTier.P0_INCIDENT or len(self._queue) >= self.max_size or is_full):
+                    if self._queue:
+                        for priority in (PriorityTier.P3_METRIC, PriorityTier.P2_DIAGNOSTIC, PriorityTier.P1_ANOMALY):
+                            dropped = next((p for p in self._queue if p.priority == priority), None)
+                            if dropped:
+                                break
+                    if dropped is None and len(self._queue) > 0 and (payload.priority != PriorityTier.P0_INCIDENT or len(self._queue) >= self.max_size):
                         return reject()
 
             if self.db_path:
