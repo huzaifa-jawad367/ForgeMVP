@@ -286,14 +286,18 @@ def store_frame_metric_idempotent(session: Session, data: Dict[str, Any]) -> Tup
     seq_num = data.get("sequence_number", 0)
 
     def find_existing():
-        if edge_id and boot_id:
-            return session.query(FrameMetric).filter_by(
-                edge_id=edge_id, boot_id=boot_id, sequence_number=seq_num
-            ).first()
-        elif edge_id and data.get("payload_id"):
-            return session.query(FrameMetric).filter_by(
+        if edge_id and data.get("payload_id"):
+            found = session.query(FrameMetric).filter_by(
                 edge_id=edge_id, payload_id=data["payload_id"]
             ).first()
+            if found:
+                return found
+        if edge_id and boot_id:
+            found = session.query(FrameMetric).filter_by(
+                edge_id=edge_id, boot_id=boot_id, sequence_number=seq_num
+            ).first()
+            if found:
+                return found
         elif boot_id:
             return session.query(FrameMetric).filter_by(
                 source_id=source_id, boot_id=boot_id, sequence_number=seq_num

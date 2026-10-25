@@ -135,6 +135,14 @@ class DemoController:
             self._event("storage_pressure", f"Storage pressure simulated: cap constrained to {new_cap_mb} MB.")
             return self.snapshot()
 
+    def simulate_lost_ack(self, count: int = 1):
+        """Simulate a lost acknowledgement: backend commits next N batches, but ACK response is lost."""
+        with self._commands, self.service._sync_condition:
+            batches = max(1, int(count))
+            self.service._lost_ack_batches_remaining = batches
+            self._event("lost_ack_simulator_armed", f"Lost acknowledgement injector armed for next {batches} batch(es).")
+            return self.snapshot()
+
     def captured(self, payload_id, admitted, evicted):
         # Called under the service lock, atomically with buffer admission.
         if not self.run:

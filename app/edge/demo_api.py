@@ -99,6 +99,17 @@ def create_demo_app(service):
     async def storage_pressure(request: Request = None):
         return await asyncio.to_thread(command, service.demo.simulate_storage_pressure)
 
+    @app.post('/api/demo/lost_ack')
+    async def lost_ack(request: Request = None):
+        count = 1
+        if request:
+            try:
+                body = await control_body(request)
+                count = int(body.get('count', 1))
+            except Exception:
+                pass
+        return await asyncio.to_thread(command, lambda: service.demo.simulate_lost_ack(count))
+
     @app.post('/api/demo/privacy')
     async def privacy(request: Request, mode: str = 'blur'):
         if mode not in ('blur', 'mask'):

@@ -275,9 +275,22 @@ export default function ReliabilityLab() {
           </button>
         </div>
         <div className="panel scenario" key="Lost acknowledgement">
-          <h3>Lost acknowledgement</h3>
-          <p>Requires a controlled ACK-loss injector and retry accounting.</p>
-          <button className="button button--small" disabled>Not yet available</button>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <h3 style={{ margin: 0 }}>Lost acknowledgement</h3>
+            <span className={`tag ${sync.total_deduplicated > 0 ? 'tag--good' : ''}`}>
+              {sync.total_deduplicated > 0 ? `${sync.total_retries} retries · ${sync.total_deduplicated} deduped` : 'Idempotent Ingestion'}
+            </span>
+          </div>
+          <p style={{ marginTop: '8px' }}>
+            Simulates backend committing data but dropping the ACK response. Edge retries the unacknowledged batch, proving zero data loss and exact deduplication.
+          </p>
+          <button
+            className="button button--small button--primary"
+            disabled={!available || busy}
+            onClick={() => command('lost_ack', { count: 1 })}
+          >
+            Simulate Lost ACK (Retry)
+          </button>
         </div>
         <div className="panel scenario" key="Edge restart">
           <h3>Edge restart</h3>

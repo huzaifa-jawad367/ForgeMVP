@@ -417,6 +417,24 @@ async def demo_storage_pressure(request: Request) -> Any:
         raise HTTPException(502, f"Failed to forward to edge node: {e}")
 
 
+@router.post("/api/demo/lost_ack", tags=["Demo"])
+async def demo_lost_ack(request: Request) -> Any:
+    """Forward lost ACK simulation command to the active edge node demo API (default 8001)."""
+    import urllib.request
+    try:
+        body = await request.body()
+        req = urllib.request.Request(
+            "http://127.0.0.1:8001/api/demo/lost_ack",
+            data=body if body else b'{"count": 1}',
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            return json.loads(resp.read().decode())
+    except Exception as e:
+        raise HTTPException(502, f"Failed to forward to edge node: {e}")
+
+
 # =========================================================================
 # Pipeline Status
 # =========================================================================
