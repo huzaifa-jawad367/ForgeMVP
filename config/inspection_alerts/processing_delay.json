@@ -1,0 +1,16 @@
+{
+  "category": "processing_delay",
+  "label": "Processing delay",
+  "metric": "processing_time_ms",
+  "unit": "ms",
+  "direction": "above",
+  "threshold": 1000,
+  "clear_threshold": 900,
+  "confirmation_seconds": 5,
+  "recovery_seconds": 5,
+  "stability_percent": 5,
+  "change_percent": 5,
+  "cooldown_seconds": 600,
+  "value_floor": 100,
+  "max_sample_gap_seconds": 10
+}

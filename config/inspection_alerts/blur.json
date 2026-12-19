@@ -1,0 +1,16 @@
+{
+  "category": "blur",
+  "label": "Defocus blur",
+  "metric": "blur_score",
+  "unit": "variance",
+  "direction": "below",
+  "threshold": 50,
+  "clear_threshold": 60,
+  "confirmation_seconds": 5,
+  "recovery_seconds": 5,
+  "stability_percent": 5,
+  "change_percent": 5,
+  "cooldown_seconds": 600,
+  "value_floor": 1,
+  "max_sample_gap_seconds": 10
+}

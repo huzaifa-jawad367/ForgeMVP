@@ -6,6 +6,9 @@ from datetime import datetime, timezone
 import threading
 import time
 import uuid
+import math
+
+from app.alerts import DegradationAlerts
 
 
 def utc_now():
@@ -30,6 +33,77 @@ class DemoController:
         self._acknowledged = set()
         self._thread = None
         self._persistence_error_baseline = 0
+        self.model_events = deque(maxlen=500)
+        self.control_events = deque(maxlen=100)
+        self.alert_events = deque(maxlen=200)
+        self.alerts = DegradationAlerts()
+        self._alert_clock = time.monotonic
+        self._inspection_id = 0
+        self._local_degradation = False
+
+    def _inspection_event(self, kind, **fields):
+        self._inspection_id += 1
+        target = self.control_events if kind == 'degradation_changed' else self.model_events
+        target.append(dict(id=self._inspection_id, at=utc_now(), type=kind, **fields))
+
+    def _record_alerts(self, events, frame_index=None):
+        for event in events:
+            self.alert_events.append(dict(event, at=utc_now(), frame_index=frame_index))
+
+    def resolve_alert(self, category, event_id):
+        with self.service._sync_condition:
+            now = self._alert_clock()
+            state = next((state for state in self.alerts.snapshot(now) if state['category'] == category), None)
+            if state is None:
+                raise ValueError('Unknown degradation category')
+            if state['stale']:
+                raise RuntimeError('Fresh frame measurements are required before rechecking an alert')
+            try:
+                events = self.alerts.resolve(category, event_id, now)
+            except ValueError as error:
+                raise RuntimeError(str(error)) from error
+            self._record_alerts(events)
+            return self.inspection_snapshot()
+
+    def set_degradation(self, settings):
+        limits = dict(blur=1, brightness=1, noise=1, latency=2000)
+        if set(settings) != set(limits):
+            raise ValueError('Provide blur, brightness, noise (0–1), and latency (0–2000 ms)')
+        for key, maximum in limits.items():
+            value = settings[key]
+            if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or not 0 <= value <= maximum:
+                raise ValueError(f'{key} must be between 0 and {maximum}')
+        with self.service._sync_condition:
+            self.service.degradation.update(settings, confidence=0.)
+            self._local_degradation = True
+            self._inspection_event('degradation_changed', settings=dict(settings),
+                                   message='Local injection settings changed; subsequent frames report applied values.')
+            return self.inspection_snapshot()
+
+    def record_frame(self, payload, admitted, inference_ok, settings, processing_time_ms=None):
+        metrics = dict(blur_score=payload.blur_score, brightness=payload.brightness,
+                       noise_score=payload.noise_score, noise_level=payload.noise_level,
+                       current_fps=payload.fps, mean_confidence=payload.mean_confidence,
+                       num_detections=payload.num_detections, anomaly_score=payload.anomaly_score or 0.,
+                       processing_time_ms=processing_time_ms)
+        self._record_alerts(self.alerts.observe(metrics, self._alert_clock()), payload.frame_index)
+        defect = bool(payload.has_anomaly) if inference_ok else None
+        kind = 'inference_error' if not inference_ok else 'defect' if defect else 'frame'
+        self._inspection_event(kind, frame_index=payload.frame_index, sequence_number=payload.sequence_number,
+                               payload_id=payload.payload_id, admitted=admitted, defect=defect,
+                               anomaly_score=payload.anomaly_score if inference_ok else None,
+                               inference_time_ms=payload.inference_time_ms, processing_time_ms=processing_time_ms,
+                               metrics=metrics, settings=dict(settings),
+                               message='Inference unavailable' if not inference_ok else 'DEFECT detected' if defect else 'No defect detected')
+
+    def inspection_snapshot(self):
+        with self.service._sync_condition:
+            return dict(edge_id=self.service.edge_id, boot_id=self.service.boot_id,
+                        observed_at=utc_now(), settings=dict(self.service.degradation),
+                        control_source='local inspection' if self._local_degradation else 'backend',
+                        model_capacity=500, alert_capacity=200, model_events=list(self.model_events),
+                        control_events=list(self.control_events), alert_events=list(self.alert_events),
+                        alert_states=self.alerts.snapshot(self._alert_clock()))
 
     def start_monitor(self):
         if not self._thread or not self._thread.is_alive():

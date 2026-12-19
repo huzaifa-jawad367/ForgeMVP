@@ -4,6 +4,7 @@ import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContai
 import { API_BASE } from '../hooks/useForgeApi';
 import { useDemoStatus, useBackendObservation, useEdgeFleet } from '../hooks/useDemoApi';
 import { PageHeading, Stat, Signal, ErrorNotice, number } from '../components/DemoUi';
+import InspectionConsole from '../components/InspectionConsole';
 
 export default function DiagnosticPage() {
   const { pipelineId } = useParams();
@@ -115,6 +116,8 @@ export default function DiagnosticPage() {
       </div>
     </div>
 
+    <InspectionConsole selectedEdgeId={activeEdgeId} localEdgeId={edge.data?.edge_id} />
+
     <div className="two-column">
       {[['Optical blur score', 'blur_score', '#62d5bf'], ['Anomaly score', 'anomaly_score', '#a6b7e8']].map(([title, key, color]) => (
         <section className="panel" key={key}>
@@ -138,8 +141,8 @@ export default function DiagnosticPage() {
 
     <section className="panel">
       <div className="section-heading">
-        <h2>Recent incidents</h2>
-        <span className="muted small">Select a record to inspect attribution</span>
+        <h2>Backend incident records</h2>
+        <span className="muted small">Persisted after sync · independent of local noise alert cooldowns</span>
       </div>
       <ErrorNotice error={incidents.error} />
       <div className="record-list">

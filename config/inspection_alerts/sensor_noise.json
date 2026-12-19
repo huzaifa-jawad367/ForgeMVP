@@ -1,0 +1,16 @@
+{
+  "category": "sensor_noise",
+  "label": "Sensor noise",
+  "metric": "noise_score",
+  "unit": "residual std",
+  "direction": "above",
+  "threshold": 8,
+  "clear_threshold": 6,
+  "confirmation_seconds": 5,
+  "recovery_seconds": 5,
+  "stability_percent": 5,
+  "change_percent": 5,
+  "cooldown_seconds": 600,
+  "value_floor": 1,
+  "max_sample_gap_seconds": 10
+}
