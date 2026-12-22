@@ -4,7 +4,7 @@
 
 ## Product direction
 
-Forge’s stated goal is to prevent vision-driven downtime in production. The CEO positions it as observability for existing edge AI inspection in European manufacturing, with remote diagnostics and incident forensics as the entry point for OEMs and systems integrators supporting installed systems under SLAs. The longer-term direction includes earlier detection, fleet operations, remote support, and SLA reporting. The pitch proposes preserving the existing model and inspection pipeline. [CEO pitch, slides 1, 3–5, and 8](context/forge-ceo-pitch.md)
+Forge’s stated goal is to prevent vision-driven downtime in production. The CEO positions it as observability for existing edge AI inspection in European manufacturing, with remote diagnostics and incident forensics as the entry point for OEMs and systems integrators supporting installed systems under SLAs. The longer-term direction includes earlier detection, fleet operations, remote support, and SLA reporting. The pitch proposes preserving the existing model and inspection pipeline. [CEO pitch, slides 1, 3–5, and 8](forge-ceo-pitch.md)
 
 The discovery preference is to start with an OEM or integrator serving a factory that already uses AI for quality inspection and has a gap in diagnostics. A small or midsize factory is a candidate pilot site. The Netherlands is the CEO’s proposed starting geography. No lead customer, site, industry vertical, or specific support case has been identified. A PCB anomaly dataset was mentioned as an optional demo asset. It does not constrain the customer profile or validate field performance.
 
@@ -12,7 +12,7 @@ The discovery preference is to start with an OEM or integrator serving a factory
 
 The first commercial question is whether an OEM loses material time diagnosing an incident that its existing tools cannot explain. The consultant has seen straightforward obstruction detection implemented inside an inspection pipeline and doubts that basic obstruction detection alone would persuade an OEM to buy. A controlled obstruction is a candidate demo of the incident workflow. Fogging, recurring blur, color shifts, and faulty feeds are examples to test with a reference customer. The paid-pilot fault remains open. [PD-002](product-decisions.md#pd-002--pilot-incident-and-buyer-value)
 
-The CEO proposes local incident evidence and hardware and environmental context as differentiators. Test whether that evidence changes the responder’s next action or removes a diagnostic step compared with the OEM’s existing alerts, logs, and service workflow. The pitch’s competitor comparisons are positioning claims. Customer validation should start with the OEM’s current way of handling the incident. [CEO pitch, slides 4 and 9–10](context/forge-ceo-pitch.md)
+The CEO proposes local incident evidence and hardware and environmental context as differentiators. Test whether that evidence changes the responder’s next action or removes a diagnostic step compared with the OEM’s existing alerts, logs, and service workflow. The pitch’s competitor comparisons are positioning claims. Customer validation should start with the OEM’s current way of handling the incident. [CEO pitch, slides 4 and 9–10](forge-ceo-pitch.md)
 
 ## Buyers, users, and journey
 
@@ -52,13 +52,13 @@ The proposed journey starts with Forge monitoring the agreed inspection signal a
 
 ## Pilot acceptance constraints to agree
 
-- **Production impact:** Define acceptable latency and resource use under representative line load, permissible installation downtime, and how the site can safely disable Forge. The pitch’s illustrative zero-latency wording supplies no measured target. [CEO pitch, slide 4](context/forge-ceo-pitch.md)
+- **Production impact:** Define acceptable latency and resource use under representative line load, permissible installation downtime, and how the site can safely disable Forge. The pitch’s illustrative zero-latency wording supplies no measured target. [CEO pitch, slide 4](forge-ceo-pitch.md)
 - **Reliability:** Set alert timeliness, supported periods of degraded connectivity, health signal expectations, recovery after restarts, and criteria for missing or expired evidence. Exercise temporary loss of input, the OEM destination going offline, repeated or cleared incidents, and total Forge silence.
 - **Security:** Confirm site approval, deployment boundaries, authorized users, OEM and factory access separation, evidence retention and deletion, and any audit requirements. Determine whether local-only evidence capture or restricted outbound connectivity is a pilot condition.
 - **Capacity:** Validate sustained and burst behavior at the actual pilot footprint. Determine camera and system definitions, representative data volumes, and what changes at fleet scale before setting fleet targets.
 
 ## Business objectives and approval
 
-The CEO pitch proposes a paid pilot, conversion to production, then fleet expansion, with intended outcomes including reduced MTTR, fewer truck rolls, and fewer false-reject escalations. It lists a €30k pilot for one site and three cameras, a 50% conversion credit, and two duration descriptions. It also describes fleet pricing and an ARR target. The Forge team owns commercial terms and expansion criteria. The consultant can propose a repeatable evaluation and a technical fit checklist for a reference site. [CEO pitch, slides 6 and 8](context/forge-ceo-pitch.md)
+The CEO pitch proposes a paid pilot, conversion to production, then fleet expansion, with intended outcomes including reduced MTTR, fewer truck rolls, and fewer false-reject escalations. It lists a €30k pilot for one site and three cameras, a 50% conversion credit, and two duration descriptions. It also describes fleet pricing and an ARR target. The Forge team owns commercial terms and expansion criteria. The consultant can propose a repeatable evaluation and a technical fit checklist for a reference site. [CEO pitch, slides 6 and 8](forge-ceo-pitch.md)
 
 The [CEO meeting agenda](ceo-meeting-agenda.md) prioritizes outstanding decisions. The [product decision log](product-decisions.md) records positions and alternatives. After the meeting, record the agreed resolutions in both this brief and the log, then seek the user’s explicit approval of the updated brief before beginning the Spec Kit specification workflow.

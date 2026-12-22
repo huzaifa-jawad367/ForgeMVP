@@ -1,7 +1,7 @@
 # FORGE — Jules Autonomous PR Prompts Pack
 
 > **Purpose:** Pre-packaged, copy-paste-ready task prompts for dispatching each PR to Google's Jules agent.
-> **Reference Specs:** [`docs/MVP_SPEC.md`](MVP_SPEC.md), [`docs/ARCHITECTURE.md`](ARCHITECTURE.md), [`ROADMAP.md`](../ROADMAP.md)
+> **Reference Specs:** [`docs/architecture/MVP_SPEC.md`](../architecture/MVP_SPEC.md), [`docs/architecture/ARCHITECTURE.md`](../architecture/ARCHITECTURE.md), [`docs/architecture/ROADMAP.md`](../architecture/ROADMAP.md)
 
 ---
 

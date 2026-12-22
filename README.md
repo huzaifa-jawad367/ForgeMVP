@@ -2,7 +2,7 @@
 
 **Forge** is an Edge-to-Cloud Computer Vision Observability & Incident Detection Platform designed specifically for real-world industrial computer vision deployments (automated optical inspection, conveyor belts, assembly lines).
 
-For detailed architecture diagrams and system specifications, see [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+For detailed architecture diagrams and system specifications, see [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md). For the full documentation index, see [`docs/README.md`](docs/README.md).
 
 ---
 
@@ -75,7 +75,7 @@ To ground this in reality, Forge uses:
 
 ## 3. Deep Dive: The 3 Services
 
-### Service 1: Forge Edge Node ([`edge_service.py`](edge_service.py) & [`app/edge/`](app/edge/))
+### Service 1: Forge Edge Node ([`edge_service.py`](edge_service.py) & [`app/edge/`](app/edge))
 
 Runs beside the inspection camera and handles:
 
@@ -88,7 +88,7 @@ Runs beside the inspection camera and handles:
 - **Bi-Directional Sync Worker:** Batches frames and POSTs to `/api/edge/sync`. Reads backend response controls to update local physical degradation parameters on the fly.
 - **Offline Resilience:** If the backend is unreachable, the edge buffer retains all frames without crashing and drains automatically upon reconnection.
 
-### Service 2: Forge Backend ([`main.py`](main.py) & [`app/api/`](app/api/))
+### Service 2: Forge Backend ([`main.py`](main.py) & [`app/api/`](app/api))
 
 Central hub connecting edge deployments to user interfaces:
 
@@ -99,7 +99,7 @@ Central hub connecting edge deployments to user interfaces:
 - **WebSocket Telemetry:** Broadcasts synchronized frame metrics and incidents over `/ws/telemetry`.
 - **Static & SPA Server:** Serves compiled React dashboard bundle and handles SPA deep-link routing.
 
-### Service 3: Frontend Dashboard ([`dashboard/`](dashboard/))
+### Service 3: Frontend Dashboard ([`dashboard/`](dashboard))
 
 High-density React + Vite + Recharts observability UI:
 
@@ -139,7 +139,7 @@ The architecture is covered by an automated test suite in [`tests/test_three_ser
 
 For the formal specification of the final MVP acceptance criteria, failure resilience matrix, and European privacy-by-design standards, see:
 
-👉 **[`docs/MVP_SPEC.md`](docs/MVP_SPEC.md) — MVP End-State Requirements & Reliability Specification**
+👉 **[`docs/architecture/MVP_SPEC.md`](docs/architecture/MVP_SPEC.md) — MVP End-State Requirements & Reliability Specification**
 
 - **Industrial Reliability:** Zero P0 incident data loss during network partitions, durable SQLite buffering with two-phase lease-ack, idempotent deduplicated synchronization, and 7-subsystem failure attribution.
 - **European Privacy-by-Design:** Edge-side pre-persistence worker PII redaction, strict data minimization (defect ROIs only, zero continuous raw video persistence), anti-surveillance guarantees (Works Council / *Betriebsrat* compliance), and automated 72h/30d TTL data vacuuming.

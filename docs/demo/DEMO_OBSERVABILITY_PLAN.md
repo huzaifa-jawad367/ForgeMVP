@@ -1,7 +1,7 @@
 # Forge demo observability and frontend plan
 
 Status: proposed implementation plan after a local runtime review on 2026-10-23.
-Reference: [MVP specification](MVP_SPEC.md).
+Reference: [MVP specification](../architecture/MVP_SPEC.md).
 
 ## Desired experience
 

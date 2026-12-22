@@ -20,13 +20,13 @@ These are observations from the repository, rather than results from a new bench
 
 | Area | Current evidence | Research implication |
 | --- | --- | --- |
-| Model | [EfficientAD runner](../app/inference/efficientad_runner.py) uses evaluation mode and `torch.no_grad()` | Start with a fixed model and study changing inputs; there is no online training in this path |
-| Outputs | The runner returns detections, inference time, and an anomaly score through [InferenceResult](../app/inference/model_wrapper.py) | We have a starting point for score monitoring, but no exported feature distributions or branch-level diagnostics |
+| Model | [EfficientAD runner](../../app/inference/efficientad_runner.py) uses evaluation mode and `torch.no_grad()` | Start with a fixed model and study changing inputs; there is no online training in this path |
+| Outputs | The runner returns detections, inference time, and an anomaly score through [InferenceResult](../../app/inference/model_wrapper.py) | We have a starting point for score monitoring, but no exported feature distributions or branch-level diagnostics |
 | Spatial information | The runner uses an anomaly map to make boxes on anomalous frames | Retaining bounded map summaries for all sampled frames would preserve information lost by boxes and one scalar score |
-| Monitoring | [Local alert machines](../app/alerts/degradation.py) provide measured fault confirmation and notification cooldowns | Reuse their notification principles after designing valid distribution statistics and window policies |
-| Transport | [Edge payloads](../app/edge/buffer.py) and [frame storage](../app/storage/database.py) carry payload, edge, boot, and sequence identities | Research observations can be linked to unique frames and reconciled after outages |
-| Replay | [VisA streaming](../app/ingestion/dataset_stream_loader.py) loops normal and anomalous images with an engineered schedule | Repeated images and synthetic class frequencies must be controlled during evaluation |
-| Privacy | [Edge processing](../app/edge/service.py) redacts before degradation and inference | Reference features must use the same redaction, cropping, resizing, and normalization pipeline as deployment |
+| Monitoring | [Local alert machines](../../app/alerts/degradation.py) provide measured fault confirmation and notification cooldowns | Reuse their notification principles after designing valid distribution statistics and window policies |
+| Transport | [Edge payloads](../../app/edge/buffer.py) and [frame storage](../../app/storage/database.py) carry payload, edge, boot, and sequence identities | Research observations can be linked to unique frames and reconciled after outages |
+| Replay | [VisA streaming](../../app/ingestion/dataset_stream_loader.py) loops normal and anomalous images with an engineered schedule | Repeated images and synthetic class frequencies must be controlled during evaluation |
+| Privacy | [Edge processing](../../app/edge/service.py) redacts before degradation and inference | Reference features must use the same redaction, cropping, resizing, and normalization pipeline as deployment |
 
 Three prerequisites matter before interpreting research plots:
 

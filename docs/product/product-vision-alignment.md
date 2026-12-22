@@ -12,7 +12,7 @@ An OEM engineer gets a call from a factory. The line is still running, but the i
 
 **The moment that could make someone lean in.** In a pilot, put one real support case on screen. Start with the OEM's existing alert. Then reveal what Forge could add. At one inspection point, rejects rose as the image gradually lost sharpness. The engineer can see the two changes on the same timeline and ask the factory to check the optics. The evidence supports that next step. A site check establishes whether it was fogging, vibration, or another cause. This is a proposed demonstration to validate with a customer and authorized evidence. [Pilot incident and buyer value](product-decisions.md#pd-002--pilot-incident-and-buyer-value)
 
-There is room for wonder in making a fleeting physical change visible from a distance. At fleet scale, the bigger moment would be spotting a similar pattern across several installations early enough to help another factory. For the first pilot, the bar is that an engineer recognizes a case they struggle with and can name a diagnostic step they could skip or a better first action they could take. Faster correct diagnosis is the PRD's primary proposed measure. [PRD success criteria](../specs/001-forge-product-requirements/spec.md#success-criteria-mandatory)
+There is room for wonder in making a fleeting physical change visible from a distance. At fleet scale, the bigger moment would be spotting a similar pattern across several installations early enough to help another factory. For the first pilot, the bar is that an engineer recognizes a case they struggle with and can name a diagnostic step they could skip or a better first action they could take. Faster correct diagnosis is the PRD's primary proposed measure. [PRD success criteria](../../specs/001-forge-product-requirements/spec.md#success-criteria-mandatory)
 
 **Questions to open with**
 
@@ -22,19 +22,19 @@ There is room for wonder in making a fleeting physical change visible from a dis
 
 ## 1. What is Forge?
 
-**My reading of the PRD.** Forge is an observability and diagnostic layer for deployed industrial computer vision. It observes an existing inspection system, identifies an agreed degradation or fault, preserves relevant context, and delivers actionable incident information into the OEM's service workflow. Its first proposed customer outcome is a faster correct diagnosis. Factory responders coordinate corrective action and verify valid inspection recovery. [PRD, user stories and FR-001–FR-007](../specs/001-forge-product-requirements/spec.md)
+**My reading of the PRD.** Forge is an observability and diagnostic layer for deployed industrial computer vision. It observes an existing inspection system, identifies an agreed degradation or fault, preserves relevant context, and delivers actionable incident information into the OEM's service workflow. Its first proposed customer outcome is a faster correct diagnosis. Factory responders coordinate corrective action and verify valid inspection recovery. [PRD, user stories and FR-001–FR-007](../../specs/001-forge-product-requirements/spec.md)
 
 **The broader vision to align.** Forge could become a fleet analytics platform for OEMs operating many vision deployments across customer factories, with a possible direct-factory offering. Model behavior, image quality, hardware health, and monitoring freshness would help responders find affected deployments, investigate changes, and prioritize intervention. An analytics pipeline could deliver this information to customer tools, while a Forge dashboard could support fleet investigation and comparison. Hundreds or thousands of models is the scale ambition raised for this discussion. Capacity at that scale is still to be defined and validated.
 
-The CEO pitch supports live inference monitoring, drift and degradation detection, an OEM fleet control plane, and SLA reporting. The current PRD concentrates on one diagnostic use case and proposes using the OEM's existing incident tools for the first pilot. Its customer-facing Forge dashboard and long-term trend analysis are deferred scope choices. [CEO pitch, slides 4–5](context/forge-ceo-pitch.md) · [PRD, assumptions](../specs/001-forge-product-requirements/spec.md#assumptions)
+The CEO pitch supports live inference monitoring, drift and degradation detection, an OEM fleet control plane, and SLA reporting. The current PRD concentrates on one diagnostic use case and proposes using the OEM's existing incident tools for the first pilot. Its customer-facing Forge dashboard and long-term trend analysis are deferred scope choices. [CEO pitch, slides 4–5](forge-ceo-pitch.md) · [PRD, assumptions](../../specs/001-forge-product-requirements/spec.md#assumptions)
 
 **Decision for the CEO.** Is remote incident diagnosis the initial commercial use case for the fleet analytics vision? Or do we intend Forge to remain a focused diagnostics service? If fleet analytics is the destination, which customer decision will require a Forge dashboard, and when?
 
-“Drift” also needs an agreed operational meaning. A change in input images, model outputs, lighting, or hardware behavior can provide a warning. Establishing that model accuracy has deteriorated requires suitable inspection outcomes or labels. Decide which changes the first product detects, the evidence supporting each alert, and how it expresses uncertainty. [PRD, FR-002 and success criteria](../specs/001-forge-product-requirements/spec.md)
+“Drift” also needs an agreed operational meaning. A change in input images, model outputs, lighting, or hardware behavior can provide a warning. Establishing that model accuracy has deteriorated requires suitable inspection outcomes or labels. Decide which changes the first product detects, the evidence supporting each alert, and how it expresses uncertainty. [PRD, FR-002 and success criteria](../../specs/001-forge-product-requirements/spec.md)
 
 ## 2. Who is it for?
 
-The preferred first buyer is an OEM or systems integrator service organization supporting existing AI inspection installations. Remote support and field-service engineers use the diagnostic context. The factory supplies the operating environment and the people who can inspect equipment, take corrective action, and confirm recovery. Budget authority and the first reference customer remain open. [PRD, target customer](../specs/001-forge-product-requirements/spec.md)
+The preferred first buyer is an OEM or systems integrator service organization supporting existing AI inspection installations. Remote support and field-service engineers use the diagnostic context. The factory supplies the operating environment and the people who can inspect equipment, take corrective action, and confirm recovery. Budget authority and the first reference customer remain open. [PRD, target customer](../../specs/001-forge-product-requirements/spec.md)
 
 Direct factory sales remain a possible route. A factory could buy the same monitoring capability for its own installations, but that could change installation responsibility, the primary interface, support ownership, and the buying process. The existing decision log explicitly keeps this route open. [PD-001](product-decisions.md#pd-001--initial-buyer-and-customer-profile)
 
@@ -42,7 +42,7 @@ Direct factory sales remain a possible route. A factory could buy the same monit
 
 ## 3. What is outside Forge's scope?
 
-The following boundaries come from the PRD's proposed pilot assumptions. Their duration needs agreement. A pilot exclusion does not establish a permanent product boundary. [PRD, assumptions](../specs/001-forge-product-requirements/spec.md#assumptions)
+The following boundaries come from the PRD's proposed pilot assumptions. Their duration needs agreement. A pilot exclusion does not establish a permanent product boundary. [PRD, assumptions](../../specs/001-forge-product-requirements/spec.md#assumptions)
 
 | Candidate boundary | Current PRD position | Decision to make together |
 | --- | --- | --- |
@@ -56,7 +56,7 @@ The following boundaries come from the PRD's proposed pilot assumptions. Their d
 
 ## 4. What does done look like?
 
-**For the first accepted pilot**, an OEM engineer can use Forge's delivered context to correctly diagnose a customer-agreed incident faster than with the current workflow, under agreed production and data constraints. Delivery, human acknowledgement, and human verification of recovery have accountable owners. The buyer can judge whether the measured benefit warrants production use. The PRD supplies this measurement approach but leaves numeric acceptance thresholds open. [PRD, SC-001–SC-004](../specs/001-forge-product-requirements/spec.md#success-criteria-mandatory)
+**For the first accepted pilot**, an OEM engineer can use Forge's delivered context to correctly diagnose a customer-agreed incident faster than with the current workflow, under agreed production and data constraints. Delivery, human acknowledgement, and human verification of recovery have accountable owners. The buyer can judge whether the measured benefit warrants production use. The PRD supplies this measurement approach but leaves numeric acceptance thresholds open. [PRD, SC-001–SC-004](../../specs/001-forge-product-requirements/spec.md#success-criteria-mandatory)
 
 | Acceptance area | Evidence required to call the pilot done |
 | --- | --- |
@@ -96,4 +96,4 @@ This exercise can prove diagnostic value and an initial integration. The wider a
 - Pilot exclusions and any boundaries intended to apply longer term.
 - The smallest proof, acceptance measures, owners, and criteria for expansion.
 
-Record actual agreements and unresolved questions in the [product decision log](product-decisions.md). Reflect approved changes in the [product brief](product-brief.md) and [PRD](../specs/001-forge-product-requirements/spec.md). This discussion draft supplies proposed answers and meeting prompts for those decisions.
+Record actual agreements and unresolved questions in the [product decision log](product-decisions.md). Reflect approved changes in the [product brief](product-brief.md) and [PRD](../../specs/001-forge-product-requirements/spec.md). This discussion draft supplies proposed answers and meeting prompts for those decisions.
