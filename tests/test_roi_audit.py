@@ -7,9 +7,7 @@ from fastapi.testclient import TestClient
 
 from app.incidents.evidence_manager import EvidenceManager
 from main import create_app
-from app.storage.database import init_db, get_session, Incident, store_incident, get_audit_logs
-from app.schema.contracts import AuditAction
-from app.incidents.trigger_rules import IncidentType
+from app.storage.database import init_db, get_session, store_incident
 from datetime import datetime, timezone
 
 class TestROIAudit(unittest.TestCase):

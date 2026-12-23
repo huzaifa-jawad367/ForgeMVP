@@ -30,8 +30,7 @@ if str(REPO_ROOT) not in sys.path:
 
 from app.edge.buffer import EdgeBuffer, EdgePayload
 from app.edge.service import EdgeService
-from app.api.state import DEGRADATION_STATE, EDGE_STATE, PIPELINE_STATE
-from app.storage.database import get_session, init_db, FrameMetric, Incident
+from app.storage.database import init_db
 from main import create_app
 import uvicorn
 

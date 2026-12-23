@@ -21,10 +21,7 @@ import cv2
 
 from app.api.state import (
     EDGE_NODES,
-    LATEST_FRAMES_BY_EDGE,
     get_edge_node,
-    get_edge_nodes,
-    get_node_frame_jpeg,
     register_or_update_edge_node,
 )
 from app.storage.database import init_db

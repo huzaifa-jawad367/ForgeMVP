@@ -1,7 +1,6 @@
 import time
 import unittest
 
-import cv2
 import numpy as np
 
 from app.edge.privacy import redact_worker_pii

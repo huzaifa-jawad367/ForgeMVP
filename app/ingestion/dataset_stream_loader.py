@@ -12,7 +12,6 @@ from pathlib import Path
 from typing import Iterator, List, Optional
 
 import cv2
-import numpy as np
 
 from app.ingestion import FrameData
 

@@ -10,10 +10,9 @@ from __future__ import annotations
 import json
 import os
 from datetime import datetime, timezone
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from fastapi import APIRouter, HTTPException, Query, Request
-from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 import time
@@ -39,7 +38,6 @@ from app.storage.database import (
     get_recent_metrics,
     get_recent_system_metrics,
     get_session,
-    store_incident,
     update_incident,
 )
 
@@ -113,7 +111,6 @@ class ReconciliationInput(BaseModel):
 
 
 # Global processor callback registered by main backend
-from typing import Tuple
 _edge_sync_processor: Optional[Callable[[EdgeSyncBatch], Tuple[int, int]]] = None
 
 

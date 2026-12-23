@@ -6,8 +6,6 @@ All project documentation is organized by audience and topic under `docs/`. Feat
 
 - [`architecture/ARCHITECTURE.md`](architecture/ARCHITECTURE.md) — Edge-to-cloud 3-service architecture and system overview.
 - [`architecture/MVP_SPEC.md`](architecture/MVP_SPEC.md) — MVP end-state requirements, reliability criteria, and privacy specification.
-- [`architecture/PLAN.md`](architecture/PLAN.md) — Original MVP implementation plan.
-- [`architecture/ROADMAP.md`](architecture/ROADMAP.md) — Staged implementation roadmap and epic breakdown.
 
 ## API & Behavior Contracts
 

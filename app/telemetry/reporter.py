@@ -45,12 +45,6 @@ class CompositeTelemetryExporter(TelemetryExporter):
             self._exporters.append(exporter)
             logger.info("Registered telemetry exporter: %s", exporter.__class__.__name__)
 
-    def unregister_exporter(self, exporter: TelemetryExporter) -> None:
-        """Remove an exporter from the registry."""
-        if exporter in self._exporters:
-            self._exporters.remove(exporter)
-            logger.info("Unregistered telemetry exporter: %s", exporter.__class__.__name__)
-
     def export_frame_metrics(self, source_id: str, metrics: Dict[str, Any]) -> None:
         """Broadcast frame metrics to all exporters."""
         for exporter in self._exporters:

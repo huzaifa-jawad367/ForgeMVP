@@ -1,11 +1,9 @@
 import unittest
 import uuid
 import time
-import asyncio
 from app.api.routes import EdgeSyncBatch
 from main import process_edge_sync_batch, init_db
 from app.storage.database import get_session, FrameMetric
-from app.schema.contracts import FailureSubsystem, PriorityTier, AuditAction, LifecycleTimestamps
 
 class TestIdempotentIngest(unittest.TestCase):
     @classmethod

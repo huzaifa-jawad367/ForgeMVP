@@ -278,15 +278,3 @@ class IncidentEngine:
             )
 
         return incident_events
-
-    # ------------------------------------------------------------------
-    # Query helpers
-    # ------------------------------------------------------------------
-
-    def get_active_incidents(self) -> List[Dict[str, Any]]:
-        """Return a snapshot of all currently active incidents."""
-        return list(self.active_incidents.values())
-
-    def get_all_incidents(self) -> List[Dict[str, Any]]:
-        """Return every incident ever recorded (active + resolved)."""
-        return list(self._all_incidents)

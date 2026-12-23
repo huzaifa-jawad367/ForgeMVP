@@ -14,16 +14,14 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-import json
 import logging
 import os
-import sys
 import threading
 import time
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Optional, Tuple
 
 import cv2
 import numpy as np
@@ -43,7 +41,6 @@ from app.api.routes import (
 )
 from app.api.state import (
     DEGRADATION_STATE,
-    EDGE_STATE,
     PIPELINE_STATE,
     get_node_frame_jpeg,
 )
@@ -52,10 +49,7 @@ from app.incidents.incident_engine import IncidentEngine
 from app.incidents.trigger_rules import TriggerConfig
 from app.inference.efficientad_runner import EfficientADRunner
 from app.inference.model_wrapper import Detection
-from app.ingestion.dataset_stream_loader import (
-    VisaDatasetStreamLoader,
-    find_visa_root,
-)
+from app.ingestion.dataset_stream_loader import VisaDatasetStreamLoader
 from app.storage.maintenance import MaintenanceWorker
 from app.storage.database import (
     get_session,
@@ -641,7 +635,6 @@ _backend_evidence_mgr = EvidenceManager(buffer_size=30, pre_incident_offset=5)
 _backend_incident_engine = IncidentEngine(config=TriggerConfig(), evidence_manager=_backend_evidence_mgr)
 
 
-from typing import Tuple
 def process_edge_sync_batch(batch: EdgeSyncBatch) -> Tuple[int, int]:
     """Process a batch of inference frames synced from an edge device."""
     global LATEST_FRAME_JPEG
@@ -663,7 +656,6 @@ def process_edge_sync_batch(batch: EdgeSyncBatch) -> Tuple[int, int]:
 
     ingested_count = 0
     deduplicated_count = 0
-    import time
     for frame in batch.frames:
         frame_index = frame.get("frame_index", 0)
         timestamp_ms = frame.get("timestamp_ms", 0.0)

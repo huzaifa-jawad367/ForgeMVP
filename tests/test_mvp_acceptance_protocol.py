@@ -1,6 +1,5 @@
 """Comprehensive end-to-end integration test orchestrating the 10-Step Verification Protocol."""
 
-import base64
 import json
 import os
 import shutil
@@ -13,15 +12,12 @@ import urllib.request
 import urllib.error
 from unittest import mock
 
-import cv2
-import numpy as np
 import uvicorn
 from fastapi.testclient import TestClient
 
-from app.api.state import PIPELINE_STATE
-from app.edge.buffer import EdgeBuffer, EdgePayload
+from app.edge.buffer import EdgePayload
 from app.edge.service import EdgeService
-from app.schema.contracts import AuditAction, FailureSubsystem, PriorityTier, SCHEMA_VERSION
+from app.schema.contracts import AuditAction, FailureSubsystem, SCHEMA_VERSION
 from app.storage.database import AuditLog, FrameMetric, Incident, get_session, init_db
 from main import create_app
 
@@ -30,9 +26,6 @@ class TestMVPAcceptanceProtocol(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        # Remove db wipe because we need the engine connection to stay valid across test files!
-        pass
-
         cls.temp_dir = tempfile.mkdtemp()
         cls.db_path = os.path.join(cls.temp_dir, "test_edge_buffer.db")
 

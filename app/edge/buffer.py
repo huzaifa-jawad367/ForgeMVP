@@ -173,18 +173,6 @@ class EdgeBuffer:
             except Exception:
                 return 0
 
-    def is_storage_pressure(self) -> bool:
-        """True if SQLite disk usage is at or above 80% of max_storage_bytes."""
-        if not self.db_path or not self.max_storage_bytes:
-            return False
-        return self.get_storage_used_bytes() >= int(self.max_storage_bytes * 0.8)
-
-    def is_storage_capped(self) -> bool:
-        """True if SQLite disk usage is at or above 100% of max_storage_bytes."""
-        if not self.db_path or not self.max_storage_bytes:
-            return False
-        return self.get_storage_used_bytes() >= self.max_storage_bytes
-
     def set_storage_policy(self, policy: str, max_storage_mb: Optional[float] = None) -> None:
         """Dynamically configure the active storage policy ('fifo' or 'decimate') and storage cap."""
         with self._lock:
@@ -312,11 +300,6 @@ class EdgeBuffer:
         """Current number of buffered unsynced payloads."""
         with self._lock:
             return len(self._queue)
-
-    def is_empty(self) -> bool:
-        """True if no payloads are waiting to sync."""
-        with self._lock:
-            return len(self._queue) == 0
 
     def get_stats(self) -> Dict[str, Any]:
         """Return runtime statistics for edge telemetry."""

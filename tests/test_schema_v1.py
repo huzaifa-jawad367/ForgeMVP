@@ -1,7 +1,6 @@
 import time
 import unittest
 import uuid
-import json
 
 from pydantic import ValidationError
 from app.api.routes import EdgeSyncBatch

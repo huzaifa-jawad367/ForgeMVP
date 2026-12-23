@@ -14,7 +14,6 @@ to guarantee zero architectural drift across parallel PRs.
 from __future__ import annotations
 
 from enum import Enum
-from typing import Any, Dict, List, Optional
 from typing_extensions import TypedDict
 
 SCHEMA_VERSION: str = "1.0.0"
