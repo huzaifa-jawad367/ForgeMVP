@@ -87,6 +87,10 @@ def main() -> None:
     parser.add_argument("--db-path", default="outputs/edge_buffer.db", help="SQLite queue path.")
     parser.add_argument("--demo-port", type=int, default=None,
                         help="Opt in to the loopback-only demo API (recommended: 8001).")
+    parser.add_argument("--max-storage-mb", type=float, default=13.0,
+                        help="Maximum local SQLite buffer storage in MB (default: 13.0).")
+    parser.add_argument("--storage-policy", choices=["fifo", "decimate"], default="fifo",
+                        help="Storage pressure shedding policy: fifo (oldest deletion) or decimate (decreased interpolation).")
     args = parser.parse_args()
     if args.demo_port is not None and not 1 <= args.demo_port <= 65535:
         parser.error("--demo-port must be between 1 and 65535")
@@ -103,6 +107,8 @@ def main() -> None:
         initial_noise=args.noise,
         db_path=args.db_path,
         demo_port=args.demo_port,
+        max_storage_bytes=int(args.max_storage_mb * 1024 * 1024),
+        storage_policy=args.storage_policy,
     )
 
     def handle_exit(sig, frame):

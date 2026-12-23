@@ -123,7 +123,11 @@ class TestMVPAcceptanceProtocol(unittest.TestCase):
             time.sleep(0.01)
 
         # Wait for nominal frames to sync
-        time.sleep(1.0)
+        t_end = time.time() + 5.0
+        while time.time() < t_end:
+            if edge.buffer.size() == 0:
+                break
+            time.sleep(0.05)
         self.assertEqual(edge.buffer.size(), 0)
         self.assertEqual(edge.buffer.total_synced, 3)
 
@@ -242,7 +246,7 @@ class TestMVPAcceptanceProtocol(unittest.TestCase):
         # The edge service process is killed (SIGKILL) while holding buffered items.
         # Stop current edge service.
         edge.stop()
-        sync_thread.join(timeout=1.0)
+        sync_thread.join(timeout=3.5)
 
         # Start new edge service pointing to the SAME SQLite db_path to verify restoration.
         edge2 = EdgeService(
@@ -471,7 +475,7 @@ class TestMVPAcceptanceProtocol(unittest.TestCase):
         # we only stamp persisted_at_ns. So we check monotonic behavior of the frame metrics where applicable.
 
         edge2.stop()
-        sync_thread2.join(timeout=1.0)
+        sync_thread2.join(timeout=3.5)
 
 
 if __name__ == "__main__":

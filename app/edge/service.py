@@ -73,6 +73,8 @@ class EdgeService:
         loop: bool = True,
         initial_noise: float = 0.0,
         demo_port: Optional[int] = None,
+        max_storage_bytes: int = 13 * 1024 * 1024,
+        storage_policy: str = "fifo",
     ) -> None:
         self.edge_id = edge_id
         self.source_input = source_input
@@ -85,8 +87,13 @@ class EdgeService:
         self.boot_id = str(uuid.uuid4())
         self.sequence_number = 0
 
-        # 1. Local Edge Buffer
-        self.buffer = EdgeBuffer(max_size=buffer_max_size, db_path=db_path)
+        # 1. Local Edge Buffer with 13 MB storage cap and configurable shedding policy
+        self.buffer = EdgeBuffer(
+            max_size=buffer_max_size,
+            db_path=db_path,
+            max_storage_bytes=max_storage_bytes,
+            storage_policy=storage_policy,
+        )
 
         # 2. Local Degradation State (controllable remotely via backend sync)
         self.degradation: Dict[str, float] = {
@@ -126,6 +133,7 @@ class EdgeService:
         self._sync_error = None
         self._next_sync_mono = 0.
         self._attempted_ids = set()
+        self._lost_ack_batches_remaining = 0
         self.demo_port = demo_port
         self.demo = None
         self._demo_server = None
@@ -490,6 +498,20 @@ class EdgeService:
                 if response.status != 200:
                     raise ValueError(f"Sync returned HTTP {response.status}")
                 ack = json.loads(response.read().decode())
+            # Check if lost ACK injection is armed
+            inject_lost_ack = False
+            with self._sync_condition:
+                if self._lost_ack_batches_remaining > 0:
+                    self._lost_ack_batches_remaining -= 1
+                    inject_lost_ack = True
+
+            if inject_lost_ack:
+                logger.warning("[%s] SIMULATING LOST ACK: Backend committed batch %s (%d payloads), but network dropped before ACK received. Retrying on next cycle.",
+                               self.edge_id, package['batch_id'], len(ids))
+                if self.demo:
+                    self.demo._event("lost_ack_injected", f"Simulated lost ACK: backend committed {len(ids)} payloads, but ACK dropped on return. Retrying...")
+                raise ConnectionResetError("Simulated lost acknowledgement: network dropped before ACK was received")
+
             acknowledged = ack.get('acknowledged_payload_ids')
             inserted, deduplicated = ack.get('frames_ingested'), ack.get('frames_deduplicated')
             if (ack.get('status') != 'ack' or ack.get('edge_id') != self.edge_id
@@ -513,6 +535,8 @@ class EdgeService:
                 self._last_ack_mono = time.monotonic()
                 self._round_trip_ms = (self._last_ack_mono - started) * 1000
                 self._sync_deduplicated += deduplicated
+                if deduplicated > 0 and self.demo:
+                    self.demo._event("retry_deduplicated", f"Retried batch acknowledged: {deduplicated} duplicate payloads safely deduplicated by backend.")
                 self._sync_error = None
                 controls = ack.get('controls', {})
                 for key in ('noise', 'blur', 'brightness', 'confidence', 'latency'):

@@ -44,6 +44,23 @@ function validateEdgeSnapshot(data) {
 export const useDemoStatus = () => useObservation(`${EDGE_API}/api/demo/status`, 1000, validateEdgeSnapshot);
 export const useBackendObservation = (path, interval = 2000) => useObservation(`${API_BASE}${path}`, interval);
 export const useEdgeFleet = (interval = 1500) => useObservation(`${API_BASE}/api/edge/nodes`, interval);
-export const edgeCommand = (path, body) => request(`${EDGE_API}/api/demo/${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+export const edgeCommand = async (path, body) => {
+  try {
+    return await request(`${EDGE_API}/api/demo/${path}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+  } catch (error) {
+    if (error.message?.includes('404') || error.message?.includes('Failed to fetch') || error.message?.includes('refused')) {
+      return await request(`${API_BASE}/api/demo/${path}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+    }
+    throw error;
+  }
+};
 export const reconcileRun = (edgeId, payloadIds) => request(`${API_BASE}/api/demo/reconcile`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ edge_id: edgeId, payload_ids: payloadIds }) });
 

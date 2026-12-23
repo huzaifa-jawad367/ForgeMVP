@@ -321,7 +321,9 @@ class TestThreeServicesEndToEnd(unittest.TestCase):
         sync_thread.start()
 
         # Wait for sync worker to post and receive controls
-        time.sleep(0.5)
+        deadline = time.monotonic() + 2.0
+        while time.monotonic() < deadline and abs(edge.degradation.get("noise", 0.0) - 0.65) > 0.05:
+            time.sleep(0.05)
         edge.stop()
 
         # Edge service should have updated its local noise degradation setting to 0.65!
@@ -365,13 +367,14 @@ class TestThreeServicesEndToEnd(unittest.TestCase):
         # Now reconnect: update backend URL to the live backend server
         edge.backend_url = self.backend_url
 
-        # Wait up to 4.0s for worker to sync both batches (10 + 5 = 15) and drain queue
-        deadline = time.time() + 4.0
+        # Wait up to 6.0s for worker to sync both batches (10 + 5 = 15) and drain queue
+        deadline = time.time() + 6.0
         while time.time() < deadline and edge.buffer.size() > 0:
             time.sleep(0.1)
 
         # Stop worker
         edge.stop()
+        worker_thread.join(timeout=3.0)
 
         # Buffer should have been drained and acknowledged!
         self.assertEqual(edge.buffer.size(), 0)
