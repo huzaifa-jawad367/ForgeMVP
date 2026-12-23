@@ -167,28 +167,3 @@ class EvidenceManager:
 
         logger.info("Evidence captured for incident %s → %s", incident_id, evidence_dir)
         return result
-
-    def capture_post_frame(
-        self,
-        incident_id: str,
-        frame: np.ndarray,
-        output_dir: str = "outputs/incidents",
-    ) -> Optional[str]:
-        """Save a post-incident frame once it becomes available.
-
-        Args:
-            incident_id: The incident to attach the frame to.
-            frame: The post-incident image array.
-            output_dir: Root evidence directory.
-
-        Returns:
-            Absolute path to the saved JPEG, or *None* on failure.
-        """
-        evidence_dir = f"{output_dir}/{incident_id}"
-        try:
-            return save_frame(frame, f"{evidence_dir}/post_frame.jpg")
-        except Exception:
-            logger.exception(
-                "Failed to save post-incident frame for %s", incident_id
-            )
-            return None

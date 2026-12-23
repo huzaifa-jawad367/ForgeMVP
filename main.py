@@ -98,16 +98,12 @@ def _get_gpu_stats() -> Dict[str, Optional[float]]:
         temp = pynvml.nvmlDeviceGetTemperature(handle, pynvml.NVML_TEMPERATURE_GPU)
         pynvml.nvmlShutdown()
         return {
-            "cpu_percent": 0.0,
-            "memory_percent": 0.0,
             "gpu_utilization": float(util.gpu),
             "gpu_memory_percent": float(mem.used / mem.total * 100) if mem.total else 0.0,
             "gpu_temperature": float(temp),
         }
     except Exception:
         return {
-            "cpu_percent": 0.0,
-            "memory_percent": 0.0,
             "gpu_utilization": None,
             "gpu_memory_percent": None,
             "gpu_temperature": None,
@@ -673,7 +669,11 @@ def process_edge_sync_batch(batch: EdgeSyncBatch) -> Tuple[int, int]:
         timestamp_ms = frame.get("timestamp_ms", 0.0)
         fps = frame.get("fps", 0.0)
         inference_time_ms = frame.get("inference_time_ms", 0.0)
-        system_metrics = frame.get("system_metrics") or _get_gpu_stats()
+        system_metrics = frame.get("system_metrics") or {
+            "cpu_percent": 0.0,
+            "memory_percent": 0.0,
+            **_get_gpu_stats(),
+        }
 
         stored_incidents = []
         try:
