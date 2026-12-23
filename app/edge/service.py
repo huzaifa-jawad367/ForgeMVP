@@ -204,12 +204,13 @@ class EdgeService:
             self._sync_thread.join(timeout=2.0)
         logger.info("[%s] Edge Service stopped. Total frames processed: %d", self.edge_id, self.frames_processed)
 
-    def _apply_degradation(self, frame: np.ndarray) -> np.ndarray:
+    def _apply_degradation(self, frame: np.ndarray, settings=None) -> np.ndarray:
         """Apply physical sensor noise, blur, and lighting drop on the edge."""
-        noise_level = self.degradation.get("noise", 0.0)
-        blur_level = self.degradation.get("blur", 0.0)
-        brightness_drop = self.degradation.get("brightness", 0.0)
-        latency_ms = self.degradation.get("latency", 0.0)
+        settings = self.degradation if settings is None else settings
+        noise_level = settings.get("noise", 0.0)
+        blur_level = settings.get("blur", 0.0)
+        brightness_drop = settings.get("brightness", 0.0)
+        latency_ms = settings.get("latency", 0.0)
 
         # 1. Sensor Gaussian Noise injection
         if noise_level > 0:
@@ -338,7 +339,10 @@ class EdgeService:
             frame, was_redacted = redact_worker_pii(frame)
 
             # 3. Physical noise injection
-            degraded_frame = self._apply_degradation(frame)
+            with self._sync_condition:
+                frame_degradation = dict(self.degradation)
+            processing_started_at_ns = time.monotonic_ns()
+            degraded_frame = self._apply_degradation(frame, frame_degradation)
 
             # 4. Model inference on edge
             detections = []
@@ -353,6 +357,7 @@ class EdgeService:
                 except Exception:
                     logger.debug("[%s] Inference error on frame %d", self.edge_id, frame_counter)
             inference_completed_at_ns = time.monotonic_ns()
+            processing_time_ms = (inference_completed_at_ns - processing_started_at_ns) / 1_000_000
 
             # 4. Compute metrics
             gray = cv2.cvtColor(degraded_frame, cv2.COLOR_BGR2GRAY) if len(degraded_frame.shape) == 3 else degraded_frame
@@ -360,7 +365,7 @@ class EdgeService:
             blur_score = float(cv2.Laplacian(gray, cv2.CV_64F).var())
             blurred_gray = cv2.GaussianBlur(gray, (5, 5), 0)
             noise_std = float(np.std(cv2.absdiff(gray, blurred_gray)))
-            noise_level = float(self.degradation.get("noise", 0.0) * 100.0)
+            noise_level = float(frame_degradation.get("noise", 0.0) * 100.0)
 
             confs = [d.confidence for d in detections] if detections else []
             mean_conf = float(np.mean(confs)) if confs else 0.0
@@ -433,7 +438,8 @@ class EdgeService:
                     "queued_at_ns": time.monotonic_ns(),
                 }
             )
-            self.admit_payload(payload)
+            self.admit_payload(payload, inference_ok=inf_res is not None, degradation=frame_degradation,
+                               processing_time_ms=processing_time_ms)
             self._last_capture_mono = time.monotonic()
             self._observed_fps = measured_fps
             self._inference_time_ms = inference_time_ms
@@ -452,11 +458,13 @@ class EdgeService:
                     self.buffer.size(),
                 )
 
-    def admit_payload(self, payload: EdgePayload) -> bool:
+    def admit_payload(self, payload: EdgePayload, inference_ok=True, degradation=None, processing_time_ms=None) -> bool:
         with self._sync_condition:
             admitted, evicted = self.buffer.push_with_result(payload)
             if self.demo:
                 self.demo.captured(payload.payload_id, admitted, evicted)
+                self.demo.record_frame(payload, admitted, inference_ok,
+                                       self.degradation if degradation is None else degradation, processing_time_ms)
             return admitted
 
     def _run_sync_worker(self) -> None:
@@ -540,7 +548,7 @@ class EdgeService:
                 self._sync_error = None
                 controls = ack.get('controls', {})
                 for key in ('noise', 'blur', 'brightness', 'confidence', 'latency'):
-                    if key in controls:
+                    if key in controls and not (self.demo and self.demo._local_degradation):
                         self.degradation[key] = float(controls[key])
         except Exception as error:
             with self._sync_condition:

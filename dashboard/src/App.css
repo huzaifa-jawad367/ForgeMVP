@@ -1349,3 +1349,53 @@
   font-weight: 600;
 }
 
+.degradation-controls { border: 1px solid #34484b; border-radius: 10px; padding: 20px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 32px; margin: 20px 0; }
+.degradation-controls legend { padding: 0 8px; }
+.degradation-control { display: grid; gap: 10px; }
+.degradation-control > span { display: flex; justify-content: space-between; gap: 12px; }
+.degradation-control output { font-family: monospace; color: #81ddc9; }
+.degradation-control input { width: 100%; accent-color: #62d5bf; cursor: pointer; }
+.degradation-controls:disabled { opacity: .55; }
+.console-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.degradation-controls .console-actions { grid-column: 1 / -1; }
+.console-toolbar { margin-top: 28px; flex-wrap: wrap; gap: 16px; }
+.console-toolbar select { background: #182528; color: #e5efef; border: 1px solid #405458; border-radius: 6px; padding: 8px; margin-left: 6px; }
+.inspection-terminal { background: #081012; border: 1px solid #34484b; border-radius: 8px; padding: 16px; height: 380px; overflow: auto; font: 13px/1.7 Consolas, monospace; }
+.terminal-entry { display: grid; grid-template-columns: 90px 80px minmax(0, 1fr); gap: 12px; border-bottom: 1px solid #1c2b2d; padding: 9px 0; overflow-wrap: anywhere; }
+.terminal-entry time, .terminal-details { color: #a4b5b8; }
+.terminal-details { display: block; font-size: 12px; }
+.terminal-entry--defect strong, .terminal-entry--inference_error strong { color: #ff9999; }
+@media (max-width: 640px) {
+  .degradation-controls { grid-template-columns: 1fr; padding: 14px; }
+  .terminal-entry { grid-template-columns: 76px minmax(0, 1fr); gap: 6px; }
+  .terminal-entry > span { grid-column: 1 / -1; }
+}
+
+.inspection-console .inspection-log-section { border-top: 1px solid #34484b; padding-top: 4px; margin-top: 24px; }
+.inspection-console .inspection-log-section h3 { margin: 4px 0 8px; font-size: 22px; }
+.inspection-console .inspection-log-section--alerts .inspection-terminal { height: 300px; }
+.inspection-console .terminal-entry--opened strong,
+.inspection-console .terminal-entry--changed strong,
+.inspection-console .terminal-entry--reminder strong { color: #ffd18a; }
+.inspection-console .terminal-entry--recovered strong { color: #81ddc9; }
+.inspection-console .terminal-entry--engineer_recheck strong { color: #a6b7e8; }
+.inspection-console .inspection-control-receipt { border-left: 2px solid #62d5bf; padding-left: 12px; }
+.inspection-console .inspection-alert-states { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 20px 0; }
+.inspection-console .inspection-alert-state { border: 1px solid #34484b; background: #101c1f; border-radius: 9px; padding: 18px; min-width: 0; }
+.inspection-console .inspection-alert-state .section-heading { flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.inspection-console .inspection-alert-state h4 { margin: 0; font-size: 17px; }
+.inspection-console .inspection-alert-state--active { border-color: #76633d; }
+.inspection-console .inspection-alert-state--qualifying,
+.inspection-console .inspection-alert-state--rechecking { border-color: #52647c; }
+.inspection-console .inspection-alert-value { margin: 12px 0; font-size: 25px; font-family: Consolas, monospace; }
+.inspection-console .inspection-alert-timers { margin: 0 0 16px; display: grid; gap: 7px; font-size: 13px; }
+.inspection-console .inspection-alert-timers > div { display: flex; justify-content: space-between; gap: 10px; }
+.inspection-console .inspection-alert-timers dt { color: #a4b5b8; }
+.inspection-console .inspection-alert-timers dd { margin: 0; font-family: Consolas, monospace; }
+.inspection-console .inspection-alert-policy { color: #a4b5b8; margin-bottom: 16px; font-size: 13px; }
+.inspection-console .inspection-alert-policy summary { cursor: pointer; color: #d6e4e5; }
+.inspection-console .inspection-alert-policy p { margin: 8px 0; }
+@media (max-width: 640px) {
+  .inspection-console .inspection-alert-states { grid-template-columns: 1fr; }
+  .inspection-console .inspection-log-section .console-actions { align-items: stretch; }
+}

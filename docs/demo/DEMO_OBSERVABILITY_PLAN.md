@@ -1,7 +1,7 @@
 # Forge demo observability and frontend plan
 
-Status: initial delivery implemented on `feat/demo`; see [implementation and run instructions](DEMO_IMPLEMENTATION.md) for verified scope and remaining work. Original plan follows, based on a local runtime review on 2026-10-23.
-Reference: [MVP specification](MVP_SPEC.md).
+Status: proposed implementation plan after a local runtime review on 2026-10-23.
+Reference: [MVP specification](../architecture/MVP_SPEC.md).
 
 ## Desired experience
 

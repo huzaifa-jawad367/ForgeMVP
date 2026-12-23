@@ -114,31 +114,31 @@ flowchart TD
 
 ## 3. Deep Dive: The 3 Services
 
-### Service 1: Forge Edge Node ([`edge_service.py`](../edge_service.py) & [`app/edge/`](../app/edge/))
+### Service 1: Forge Edge Node ([`edge_service.py`](../../edge_service.py) & [`app/edge/`](../../app/edge))
 
 Runs beside the inspection camera and handles:
 
 - **Sensor Ingestion & Chaos Simulation:** Ingests conveyor frames. Supports pre-inference physical degradations (Gaussian sensor noise, defocus blur, lighting drops, camera latency).
 - **EfficientAD Inference:** Computes anomaly heatmaps, confidence thresholds ($0.50$), and defect bounding boxes.
-- **Resilient [`EdgeBuffer`](../app/edge/buffer.py):**
+- **Resilient [`EdgeBuffer`](../../app/edge/buffer.py):**
   - Thread-safe FIFO queue with capacity limits and drop tracking.
   - **Peek/Ack leasing pattern:** frames stay in the buffer until the backend sends HTTP 200.
   - **SQLite persistence (`outputs/edge_buffer.db`):** buffers survive edge service restarts or power outages.
 - **Bi-Directional Sync Worker:** Batches frames and POSTs to `/api/edge/sync`. Reads backend response controls to update local physical degradation parameters on the fly.
 - **Offline Resilience:** If the backend is unreachable, the edge buffer retains all frames without crashing and drains automatically upon reconnection.
 
-### Service 2: Forge Backend ([`main.py`](../main.py) & [`app/api/`](../app/api/))
+### Service 2: Forge Backend ([`main.py`](../../main.py) & [`app/api/`](../../app/api))
 
 Central hub connecting edge deployments to user interfaces:
 
 - **Edge Ingestion Pipeline:** Validates incoming sync batches, registers edge node heartbeats, updates `EDGE_STATE`, and returns active chaos settings.
-- **Incident Engine ([`app/incidents/incident_engine.py`](../app/incidents/incident_engine.py)):** Rule engine checking consecutive anomalies, low confidence, sensor degradation, and latency drops. Triggers structured incidents with pre/post incident evidence frames saved to disk.
+- **Incident Engine ([`app/incidents/incident_engine.py`](../../app/incidents/incident_engine.py)):** Rule engine checking consecutive anomalies, low confidence, sensor degradation, and latency drops. Triggers structured incidents with pre/post incident evidence frames saved to disk.
 - **Hardware Telemetry:** Direct NVML integration to monitor GPU utilization, VRAM usage, and GPU temperature alongside CPU/memory.
 - **Live Video Relay:** Exposes `/api/stream/live` (MJPEG) and `/api/stream/frame` (JPEG snapshot) decoded from edge keyframe payloads.
 - **WebSocket Telemetry:** Broadcasts synchronized frame metrics and incidents over `/ws/telemetry`.
 - **Static & SPA Server:** Serves compiled React dashboard bundle and handles SPA deep-link routing.
 
-### Service 3: Frontend Dashboard ([`dashboard/`](../dashboard/))
+### Service 3: Frontend Dashboard ([`dashboard/`](../../dashboard))
 
 High-density React + Vite + Recharts observability UI:
 
@@ -157,7 +157,7 @@ High-density React + Vite + Recharts observability UI:
 
 ## 4. Verification & Testing
 
-The architecture is covered by an automated test suite in [`tests/test_three_services.py`](../tests/test_three_services.py):
+The architecture is covered by an automated test suite in [`tests/test_three_services.py`](../../tests/test_three_services.py):
 
 - **Buffer Semantics:** FIFO order, capacity limits, drop accounting, and SQLite persistence across restarts.
 - **Edge Physical Degradation:** Verification that Gaussian noise and blur alter image statistics prior to inference.

@@ -63,7 +63,7 @@ The Forge MVP must be tested against and survive the following matrix of realist
 
 #### A. Durable Buffering & Zero-Loss Lease-Ack
 1. **In-Memory Fast Path + SQLite Durability:**
-   - Inference frames enter a thread-safe FIFO buffer ([`app/edge/buffer.py`](../app/edge/buffer.py)).
+   - Inference frames enter a thread-safe FIFO buffer ([`app/edge/buffer.py`](../../app/edge/buffer.py)).
    - Unsynchronized payloads are persisted to SQLite (`outputs/edge_buffer.db`).
    - On edge restart, the buffer reads unacknowledged rows from disk before ingesting new camera frames.
 2. **Two-Phase Lease-Ack Pattern:**
@@ -338,8 +338,8 @@ To declare the Forge MVP complete, the system must pass this end-to-end multi-se
 
 - [x] **Core 3-Service Architecture:** Edge node, central backend, and React dashboard operational.
 - [x] **VisA & EfficientAD Integration:** Pre-trained PCB1 anomaly detection runner validated.
-- [x] **Durable `EdgeBuffer`:** In-memory queue + SQLite disk persistence with lease-ack implemented in [`app/edge/buffer.py`](../app/edge/buffer.py).
-- [x] **Basic Resilience Test Suite:** FIFO order, persistence across restart, offline retention, and remote control loops validated in [`tests/test_three_services.py`](../tests/test_three_services.py).
+- [x] **Durable `EdgeBuffer`:** In-memory queue + SQLite disk persistence with lease-ack implemented in [`app/edge/buffer.py`](../../app/edge/buffer.py).
+- [x] **Basic Resilience Test Suite:** FIFO order, persistence across restart, offline retention, and remote control loops validated in [`tests/test_three_services.py`](../../tests/test_three_services.py).
 - [ ] **Pillar 1 Enhancements:** Explicit monotonic lifecycle timestamp arrays (`captured_at_ns` $\to$ `persisted_at_ns`), compound unique dedup constraints on backend database, and P0–P4 priority storage eviction.
 - [ ] **Pillar 2 Implementation:** Edge-side PII redaction filter, ROI-only incident cropping, and automated 72h/30d TTL data vacuuming worker.
 - [ ] **Full 10-Step Acceptance Harness:** Automated CI/CD script executing the complete failure-injection and forensic verification sequence.

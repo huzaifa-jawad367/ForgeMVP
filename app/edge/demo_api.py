@@ -65,6 +65,23 @@ def create_demo_app(service):
     def status():
         return service.demo.snapshot()
 
+    @app.get('/api/demo/inspection')
+    def inspection():
+        return service.demo.inspection_snapshot()
+
+    @app.post('/api/demo/degradation')
+    async def degradation(request: Request):
+        body = await control_body(request)
+        return await asyncio.to_thread(command, lambda: service.demo.set_degradation(body))
+
+    @app.post('/api/demo/alerts/resolve')
+    async def resolve_alert(request: Request):
+        body = await control_body(request)
+        if set(body) != {'category', 'event_id'} or any(
+                not isinstance(value, str) or not value.strip() or len(value) > 128 for value in body.values()):
+            raise HTTPException(400, 'Provide category and the current event_id as nonempty strings')
+        return await asyncio.to_thread(command, lambda: service.demo.resolve_alert(body['category'], body['event_id']))
+
     @app.post('/api/demo/run')
     async def run(request: Request):
         body = await control_body(request)
