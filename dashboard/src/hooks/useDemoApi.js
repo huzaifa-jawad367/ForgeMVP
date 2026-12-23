@@ -43,5 +43,7 @@ function validateEdgeSnapshot(data) {
 }
 export const useDemoStatus = () => useObservation(`${EDGE_API}/api/demo/status`, 1000, validateEdgeSnapshot);
 export const useBackendObservation = (path, interval = 2000) => useObservation(`${API_BASE}${path}`, interval);
+export const useEdgeFleet = (interval = 1500) => useObservation(`${API_BASE}/api/edge/nodes`, interval);
 export const edgeCommand = (path, body) => request(`${EDGE_API}/api/demo/${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-export const reconcileRun = (edgeId, payloadIds) => request(`${API_BASE}/api/demo/reconcile`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ edge_id: edgeId, payload_ids: payloadIds }) });
+export const reconcileRun = (edgeId, payloadIds) => request(`${API_BASE}/api/demo/reconcile`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ edge_id: edgeId, payload_ids: payloadIds }) });
+

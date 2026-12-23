@@ -30,7 +30,7 @@ import numpy as np
 import base64
 import psutil
 import uvicorn
-from fastapi import FastAPI, HTTPException, Response, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, HTTPException, Query, Response, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
@@ -41,7 +41,12 @@ from app.api.routes import (
     register_edge_sync_processor,
     router,
 )
-from app.api.state import DEGRADATION_STATE, EDGE_STATE, PIPELINE_STATE
+from app.api.state import (
+    DEGRADATION_STATE,
+    EDGE_STATE,
+    PIPELINE_STATE,
+    get_node_frame_jpeg,
+)
 from app.incidents.evidence_manager import EvidenceManager
 from app.incidents.incident_engine import IncidentEngine
 from app.incidents.trigger_rules import TriggerConfig
@@ -816,6 +821,9 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
 
+    # Register edge sync processor so ingestion is available synchronously and during tests
+    register_edge_sync_processor(process_edge_sync_batch)
+
     # CORS – allow everything during development.
     app.add_middleware(
         CORSMiddleware,
@@ -887,12 +895,18 @@ def create_app() -> FastAPI:
 
     # -- Live MJPEG stream endpoint -----------------------------------------
     @app.get("/api/stream/live", tags=["Streaming"])
-    async def live_video_stream():
-        """MJPEG video stream endpoint for real-time frontend monitoring."""
+    async def live_video_stream(edge_id: Optional[str] = Query(None)):
+        """MJPEG video stream endpoint for real-time frontend monitoring.
+
+        Optionally streams preview frames for a specific edge_id. Falls back
+        to the most recently active edge node or local pipeline buffer.
+        """
         async def frame_generator():
             while not _shutdown_event.is_set():
-                with LATEST_FRAME_LOCK:
-                    frame_bytes = LATEST_FRAME_JPEG
+                frame_bytes = get_node_frame_jpeg(edge_id)
+                if frame_bytes is None:
+                    with LATEST_FRAME_LOCK:
+                        frame_bytes = LATEST_FRAME_JPEG
                 if frame_bytes is not None:
                     yield (
                         b"--frame\r\n"
@@ -909,10 +923,12 @@ def create_app() -> FastAPI:
 
     # -- Snapshot JPEG endpoint ---------------------------------------------
     @app.get("/api/stream/frame", tags=["Streaming"])
-    async def latest_frame_snapshot():
-        """Return the latest single JPEG snapshot."""
-        with LATEST_FRAME_LOCK:
-            frame_bytes = LATEST_FRAME_JPEG
+    async def latest_frame_snapshot(edge_id: Optional[str] = Query(None)):
+        """Return the latest single JPEG snapshot for an edge node or local pipeline."""
+        frame_bytes = get_node_frame_jpeg(edge_id)
+        if frame_bytes is None:
+            with LATEST_FRAME_LOCK:
+                frame_bytes = LATEST_FRAME_JPEG
         if frame_bytes is None:
             raise HTTPException(status_code=404, detail="No frame available yet")
         return Response(content=frame_bytes, media_type="image/jpeg")
